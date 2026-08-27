@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Damage Analysis</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+  <div class="logo">Building<span>Damage</span>AI</div>
+  <nav><a href="index.html">Home</a><a href="damage.html">Damage Analysis</a><a href="temporal.html">Temporal Analysis</a></nav>
+</header>
+<div class="page-wrap">
+  <h1>Damage Analysis</h1>
+  <p class="desc">Enter the full file paths to one pre-disaster and one post-disaster image of the same location.</p>
+  <div class="form-card">
+    <label>Pre-disaster image path</label>
+    <input type="text" id="prePath" placeholder="D:\Building-Damage-Assessment-2\dataset\test\images\..._pre_disaster.png">
+    <label>Post-disaster image path</label>
+    <input type="text" id="postPath" placeholder="D:\Building-Damage-Assessment-2\dataset\test\images\..._post_disaster.png">
+    <button class="run" id="runBtn">Run damage analysis</button>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="results" id="results">
+    <div class="stat-row">
+      <div class="stat"><div class="num" id="statTotal">-</div><div class="lbl">Total buildings</div></div>
+      <div class="stat nodamage"><div class="num" id="statNo">-</div><div class="lbl">No-damage</div></div>
+      <div class="stat minor"><div class="num" id="statMinor">-</div><div class="lbl">Minor</div></div>
+      <div class="stat major"><div class="num" id="statMajor">-</div><div class="lbl">Major</div></div>
+      <div class="stat destroyed"><div class="num" id="statDestroyed">-</div><div class="lbl">Destroyed</div></div>
+    </div>
+    <img id="annotatedImg" src="" alt="">
+    <a class="pdf-btn" id="openPdfBtn">Open full PDF report</a>
+  </div>
+</div>
+<script>
+const API = "http://127.0.0.1:5050";
+let lastPdfPath = null;
+document.getElementById("runBtn").addEventListener("click", async () => {
+  const prePath = document.getElementById("prePath").value.trim();
+  const postPath = document.getElementById("postPath").value.trim();
+  const status = document.getElementById("status");
+  const results = document.getElementById("results");
+  const btn = document.getElementById("runBtn");
+  if (!prePath || !postPath) { status.className="status error"; status.textContent="Please enter both image paths."; return; }
+  btn.disabled = true; status.className="status"; status.textContent="Running detection, classification, Grad-CAM...";
+  results.classList.remove("show");
+  try {
+    const res = await fetch(`${API}/api/damage`, {method:"POST",headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({pre_path: prePath, post_path: postPath})});
+    const data = await res.json();
+    if (!data.success) { status.className="status error"; status.textContent="Error: "+data.error; btn.disabled=false; return; }
+    document.getElementById("statTotal").textContent = data.total_buildings;
+    document.getElementById("statNo").textContent = data.summary["no-damage"] || 0;
+    document.getElementById("statMinor").textContent = data.summary["minor-damage"] || 0;
+    document.getElementById("statMajor").textContent = data.summary["major-damage"] || 0;
+    document.getElementById("statDestroyed").textContent = data.summary["destroyed"] || 0;
+    document.getElementById("annotatedImg").src = API + data.annotated_image;
+    lastPdfPath = data.pdf_path; results.classList.add("show"); status.textContent = "Done.";
+  } catch (err) { status.className="status error"; status.textContent="Could not reach the local server. Is bridge_server.py running?"; }
+  btn.disabled = false;
+});
+document.getElementById("openPdfBtn").addEventListener("click", async () => {
+  if (!lastPdfPath) return;
+  await fetch(`${API}/api/open_pdf?path=` + encodeURIComponent(lastPdfPath));
+});
+</script>
+</body></html>

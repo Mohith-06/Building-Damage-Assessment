@@ -1,0 +1,52 @@
+# ==============================
+# Python environment
+# ==============================
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.Python
+
+# ==============================
+# Dataset — too large for git, download separately
+# ==============================
+dataset/
+crops/
+
+# ==============================
+# Trained model weights — large binary files
+# ==============================
+checkpoints/
+*.pth
+*.pt
+
+# ==============================
+# Generated outputs — regenerable, not source
+# ==============================
+outputs/
+
+# ==============================
+# IDE / editor files
+# ==============================
+.vscode/
+.idea/
+*.swp
+
+# ==============================
+# OS-specific junk
+# ==============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==============================
+# Logs / temp files
+# ==============================
+*.log
+*.tmp
+
+# ==============================
+# Node (only if you keep any docx/report build scripts with node_modules)
+# ==============================
+node_modules/
